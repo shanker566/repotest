@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AWS Cloud Concepts Quiz</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f6f9;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+        }
+
+        h2 { text-align: center; }
+
+        .question {
+            margin-bottom: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 8px 15px;
+            margin-top: 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+        }
+
+        .mode-btn { background: blue; color: white; margin-right: 10px; }
+        .submit-btn { background: green; color: white; font-size: 16px; }
+        .view-btn { background: orange; color: white; }
+
+        .timer {
+            font-size: 18px;
+            font-weight: bold;
+            color: red;
+            text-align: right;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            padding: 6px;
+            width: 250px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>AWS Cloud Concepts Quiz</h2>
+
+<label><strong>Student Name:</strong></label><br>
+<input type="text" id="studentName" placeholder="Enter your name"><br>
+
+<label><strong>Student ID:</strong></label><br>
+<input type="text" id="studentId" placeholder="Enter your ID number"><br><br>
+
+<button class="mode-btn" onclick="startPractice()">Practice Mode</button>
+<button class="mode-btn" onclick="startExam()">Exam Mode</button>
+
+<div class="timer" id="timer"></div>
+
+<div id="quiz"></div>
+
+<button class="submit-btn" onclick="calculateScore()">Submit Quiz</button>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+let mode = "practice";
+let timerInterval;
+let totalTime = 60 * 60;
+
+// ================= QUESTIONS =================
+// Single answer = answer: 1
+// Multiple answer = answer: [1,3]
+// ================= QUESTIONS =================
+
+const questions = [
+    {
+        question: "A company has deployed applications on Amazon EC2 instances. The company needs to assess application vulnerabilities and must identify infrastructure deployments that do not meet best practices. Which AWS service can the company use to meet these requirements?",
+        options: [
+            "A. AWS Trusted Advisor",
+            "B. Amazon Inspector",
+            "C. AWS Config",
+            "D. Amazon GuardDuty"
+        ],
+        answer: 1
+    },
+    {
+        question: "According to security best practices, how should an Amazon EC2 instance be given access to an Amazon S3 bucket?",
+        options: [
+            "A. Hard code an IAM user's secret key and access key directly in the application, and upload the file.",
+            "B. Store the IAM user's secret key and access key in a text file on the EC2 instance, read the keys, then upload the file.",
+            "C. Have the EC2 instance assume a role to obtain the privileges to upload the file.",
+            "D. Modify the S3 bucket policy so that any service can upload to it at any time."
+        ],
+        answer: 2
+    },
+    {
+        question: "Which option is a customer responsibility when using Amazon DynamoDB under the AWS Shared Responsibility Model?",
+        options: [
+            "A. Physical security of DynamoDB",
+            "B. Patching of DynamoDB",
+            "C. Access to DynamoDB tables",
+            "D. Encryption of data at rest in DynamoDB"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company wants to run a NoSQL database on Amazon EC2 instances. Which task is the responsibility of AWS in this scenario?",
+        options: [
+            "A. Update the guest operating system of the EC2 instances.",
+            "B. Maintain high availability at the database layer.",
+            "C. Patch the physical infrastructure that hosts the EC2 instances.",
+            "D. Configure the security group firewall."
+        ],
+        answer: 2
+    },
+    {
+        question: "A company wants to manage deployed IT services and govern its infrastructure as code (IaC) templates. Which AWS service will meet this requirement?",
+        options: [
+            "A. AWS Resource Explorer",
+            "B. AWS Service Catalog",
+            "C. AWS Organizations",
+            "D. AWS Systems Manager"
+        ],
+        answer: 1
+    },
+    {
+        question: "Which AWS service or tool helps users visualize, understand, and manage spending and usage over time?",
+        options: [
+            "A. AWS Organizations",
+            "B. AWS Pricing Calculator",
+            "C. AWS Cost Explorer",
+            "D. AWS Service Catalog"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company has an AWS account. The company wants to audit its password and access key rotation details for compliance purposes. Which AWS service or tool will meet this requirement?",
+        options: [
+            "A. IAM Access Analyzer",
+            "B. AWS Artifact",
+            "C. IAM credential report",
+            "D. AWS Audit Manager"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which AWS service or resource provides answers to the most frequently asked security-related questions that AWS receives from its users?",
+        options: [
+            "A. AWS Artifact",
+            "B. Amazon Connect",
+            "C. AWS Chatbot",
+            "D. AWS Knowledge Center"
+        ],
+        answer: 3
+    },
+    {
+        question: "Which tasks are customer responsibilities, according to the AWS shared responsibility model? (Choose two.)",
+        options: [
+            "A. Configure the AWS provided security group firewall.",
+            "B. Classify company assets in the AWS Cloud.",
+            "C. Determine which Availability Zones to use for Amazon S3 buckets.",
+            "D. Patch or upgrade Amazon DynamoDB.",
+            "E. Select Amazon EC2 instances to run AWS Lambda on."
+        ],
+        answer: [0, 1]
+    },
+    {
+        question: "A user needs programmatic access to AWS resources through the AWS CLI or the AWS API. Which option will provide the user with the appropriate access?",
+        options: [
+            "A. Amazon Inspector",
+            "B. Access keys",
+            "C. SSH public keys",
+            "D. AWS Key Management Service (AWS KMS) keys"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company needs to block SQL injection attacks. Which AWS service or feature can meet this requirement?",
+        options: [
+            "A. AWS WAF",
+            "B. AWS Shield",
+            "C. Network ACLs",
+            "D. Security groups"
+        ],
+        answer: 0
+    },
+    {
+        question: "Which AWS service or feature identifies whether an Amazon S3 bucket or an IAM role has been shared with an external entity?",
+        options: [
+            "A. AWS Service Catalog",
+            "B. AWS Systems Manager",
+            "C. AWS IAM Access Analyzer",
+            "D. AWS Organizations"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which service enables customers to audit API calls in their AWS accounts?",
+        options: [
+            "A. AWS CloudTrail",
+            "B. AWS Trusted Advisor",
+            "C. Amazon Inspector",
+            "D. AWS X-Ray"
+        ],
+        answer: 0
+    },
+    {
+        question: "A cloud practitioner needs to obtain AWS compliance reports before migrating an environment to the AWS Cloud. How can these reports be generated?",
+        options: [
+            "A. Contact the AWS Compliance team.",
+            "B. Download the reports from AWS Artifact.",
+            "C. Open a case with AWS Support.",
+            "D. Generate the reports with Amazon Macie."
+        ],
+        answer: 1
+    },
+    {
+        question: "An ecommerce company has migrated its IT infrastructure from an on-premises data center to the AWS Cloud. Which cost is the company's direct responsibility?",
+        options: [
+            "A. Cost of application software licenses",
+            "B. Cost of the hardware infrastructure on AWS",
+            "C. Cost of power for the AWS servers",
+            "D. Cost of physical security for the AWS data center"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company is setting up AWS Identity and Access Management (IAM) on an AWS account. Which recommendation complies with IAM security best practices?",
+        options: [
+            "A. Use the account root user access keys for administrative tasks.",
+            "B. Grant broad permissions so that all company employees can access the resources they need.",
+            "C. Turn on multi-factor authentication (MFA) for added security during the login process.",
+            "D. Avoid rotating credentials to prevent issues in production applications."
+        ],
+        answer: 2
+    },
+    {
+        question: "What is a customer responsibility when using AWS Lambda according to the AWS shared responsibility model?",
+        options: [
+            "A. Managing the code within the Lambda function",
+            "B. Confirming that the hardware is working in the data center",
+            "C. Patching the operating system",
+            "D. Shutting down Lambda functions when they are no longer in use"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company is developing an application that uses multiple AWS services. The application needs to use temporary, limited-privilege credentials for authentication with other AWS APIs. Which AWS service or feature should the company use to meet these authentication requirements?",
+        options: [
+            "A. Amazon API Gateway",
+            "B. IAM users",
+            "C. AWS Security Token Service (AWS STS)",
+            "D. IAM instance profiles"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which AWS service is a cloud security posture management (CSPM) service that aggregates alerts from various AWS services and partner products in a standardized format?",
+        options: [
+            "A. AWS Security Hub",
+            "B. AWS Trusted Advisor",
+            "C. Amazon EventBridge",
+            "D. Amazon GuardDuty"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company is using Amazon DynamoDB. Which task is the company's responsibility, according to the AWS shared responsibility model?",
+        options: [
+            "A. Patch the operating system.",
+            "B. Provision hosts.",
+            "C. Manage database access permissions.",
+            "D. Secure the operating system."
+        ],
+        answer: 2
+    },
+    {
+        question: "Which AWS service gives users the ability to discover and protect sensitive data that is stored in Amazon S3 buckets?",
+        options: [
+            "A. Amazon Macie",
+            "B. Amazon Detective",
+            "C. Amazon GuardDuty",
+            "D. AWS IAM Access Analyzer"
+        ],
+        answer: 0
+    },
+    {
+        question: "Which of the following services can be used to block network traffic to an instance? (Choose two.)",
+        options: [
+            "A. Security groups",
+            "B. Amazon Virtual Private Cloud (Amazon VPC) flow logs",
+            "C. Network ACLs",
+            "D. Amazon CloudWatch",
+            "E. AWS CloudTrail"
+        ],
+        answer: [0, 2]
+    },
+    {
+        question: "Which AWS service can identify when an Amazon EC2 instance was terminated?",
+        options: [
+            "A. AWS Identity and Access Management (IAM)",
+            "B. AWS CloudTrail",
+            "C. AWS Compute Optimizer",
+            "D. Amazon EventBridge"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company wants to monitor for misconfigured security groups that are allowing unrestricted access to specific ports. Which AWS service will meet this requirement?",
+        options: [
+            "A. AWS Trusted Advisor",
+            "B. Amazon CloudWatch",
+            "C. Amazon GuardDuty",
+            "D. AWS Health Dashboard"
+        ],
+        answer: 0
+    },
+    {
+        question: "Which AWS service is used to provide encryption for Amazon EBS?",
+        options: [
+            "A. AWS Certificate Manager",
+            "B. AWS Systems Manager",
+            "C. AWS KMS",
+            "D. AWS Config"
+        ],
+        answer: 2
+    },
+    {
+        question: "A developer needs to maintain a development environment infrastructure and a production environment infrastructure in a repeatable fashion. Which AWS service should the developer use to meet these requirements?",
+        options: [
+            "A. AWS Ground Station",
+            "B. AWS Shield",
+            "C. AWS IoT Device Defender",
+            "D. AWS CloudFormation"
+        ],
+        answer: 3
+    },
+    {
+        question: "Which task is the customer's responsibility, according to the AWS shared responsibility model?",
+        options: [
+            "A. Maintain the security of the AWS Cloud.",
+            "B. Configure firewalls and networks.",
+            "C. Patch the operating system of Amazon RDS instances.",
+            "D. Implement physical and environmental controls."
+        ],
+        answer: 1
+    },
+    {
+        question: "What is the best resource for a user to find compliance-related information and reports about AWS?",
+        options: [
+            "A. AWS Artifact",
+            "B. AWS Marketplace",
+            "C. Amazon Inspector",
+            "D. AWS Support"
+        ],
+        answer: 0
+    },
+    {
+        question: "Which responsibility belongs to AWS when a company hosts its databases on Amazon EC2 instances?",
+        options: [
+            "A. Database backups",
+            "B. Database software patches",
+            "C. Operating system patches",
+            "D. Operating system installations"
+        ],
+        answer: 3
+    },
+    {
+        question: "Using AWS Identity and Access Management (IAM) to grant access only to the resources needed to perform a task is a concept known as:",
+        options: [
+            "A. restricted access.",
+            "B. as-needed access.",
+            "C. least privilege access.",
+            "D. token access."
+        ],
+        answer: 2
+    },
+    {
+        question: "A company wants to grant users in one AWS account access to resources in another AWS account. The users do not currently have permission to access the resources. Which AWS service will meet this requirement?",
+        options: [
+            "A. IAM group",
+            "B. IAM role",
+            "C. IAM tag",
+            "D. IAM Access Analyzer"
+        ],
+        answer: 1
+    },
+    {
+        question: "Which task is the responsibility of AWS when using AWS services?",
+        options: [
+            "A. Management of IAM user permissions",
+            "B. Creation of security group rules for outbound access",
+            "C. Maintenance of physical and environmental controls",
+            "D. Application of Amazon EC2 operating system patches"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company wants to automate infrastructure deployment by using infrastructure as code (IaC). The company wants to scale production stacks so the stacks can be deployed in multiple AWS Regions. Which AWS service will meet these requirements?",
+        options: [
+            "A. Amazon CloudWatch",
+            "B. AWS Config",
+            "C. AWS Trusted Advisor",
+            "D. AWS CloudFormation"
+        ],
+        answer: 3
+    },
+    {
+        question: "Which tasks are the customer's responsibility, according to the AWS shared responsibility model? (Choose two.)",
+        options: [
+            "A. Establish the global infrastructure.",
+            "B. Perform client-side data encryption.",
+            "C. Configure IAM credentials.",
+            "D. Secure edge locations.",
+            "E. Patch Amazon RDS DB instances."
+        ],
+        answer: [1, 2]
+    },
+    {
+        question: "A developer has been hired by a large company and needs AWS credentials. Which are security best practices that should be followed? (Choose two.)",
+        options: [
+            "A. Grant the developer access to only the AWS resources needed to perform the job.",
+            "B. Share the AWS account root user credentials with the developer.",
+            "C. Add the developer to the administrator's group in AWS IAM.",
+            "D. Configure a password policy that ensures the developer's password cannot be changed.",
+            "E. Ensure the account password policy requires a minimum length."
+        ],
+        answer: [0, 4]
+    },
+    {
+        question: "A user wants to allow applications running on an Amazon EC2 instance to make calls to other AWS services. The access granted must be secure. Which AWS service or feature should be used?",
+        options: [
+            "A. Security groups",
+            "B. AWS Firewall Manager",
+            "C. IAM roles",
+            "D. IAM user SSH keys"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company needs to track the activity in its AWS accounts, and needs to know when an API call is made against its AWS resources. Which AWS tool or service can be used to meet these requirements?",
+        options: [
+            "A. Amazon CloudWatch",
+            "B. Amazon Inspector",
+            "C. AWS CloudTrail",
+            "D. AWS IAM"
+        ],
+        answer: 2
+    },
+    {
+        question: "A social media company wants to protect its web application from common web exploits such as SQL injections and cross-site scripting. Which AWS service will meet these requirements?",
+        options: [
+            "A. Amazon Inspector",
+            "B. AWS WAF",
+            "C. Amazon GuardDuty",
+            "D. Amazon CloudWatch"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company wants an automated process to continuously scan its Amazon EC2 instances for software vulnerabilities. Which AWS service will meet these requirements?",
+        options: [
+            "A. Amazon GuardDuty",
+            "B. Amazon Inspector",
+            "C. Amazon Detective",
+            "D. Amazon Cognito"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company wants to design a centralized storage system to manage the configuration data and passwords for its critical business applications. Which AWS service or capability will meet these requirements MOST cost-effectively?",
+        options: [
+            "A. AWS Systems Manager Parameter Store",
+            "B. AWS Secrets Manager",
+            "C. AWS Config",
+            "D. Amazon S3"
+        ],
+        answer: 1
+    },
+    {
+        question: "Which task is a responsibility of AWS, according to the AWS shared responsibility model?",
+        options: [
+            "A. Enable client-side encryption for objects that are stored in Amazon S3.",
+            "B. Configure IAM security policies to comply with the principle of least privilege.",
+            "C. Patch the guest operating system on an Amazon EC2 instance.",
+            "D. Apply updates to the Nitro Hypervisor."
+        ],
+        answer: 3
+    },
+    {
+        question: "Which AWS service or feature allows users to create new AWS accounts, group multiple accounts to organize workflows, and apply policies to groups of accounts?",
+        options: [
+            "A. AWS Identity and Access Management (IAM)",
+            "B. AWS Trusted Advisor",
+            "C. AWS CloudFormation",
+            "D. AWS Organizations"
+        ],
+        answer: 3
+    },
+    {
+        question: "A company wants to block SQL injection attacks. Which AWS service or feature should the company use to meet this requirement?",
+        options: [
+            "A. AWS WAF",
+            "B. Network ACLs",
+            "C. Security groups",
+            "D. AWS Certificate Manager (ACM)"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company needs to evaluate its AWS environment and provide best practice recommendations in five categories: cost, performance, service limits, fault tolerance and security. Which AWS service can the company use to meet these requirements?",
+        options: [
+            "A. AWS Shield",
+            "B. AWS WAF",
+            "C. AWS Trusted Advisor",
+            "D. AWS Service Catalog"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which option is a shared responsibility between AWS and its customers under the AWS shared responsibility model?",
+        options: [
+            "A. Configuration of Amazon EC2 instance operating systems",
+            "B. Application file system server-side encryption",
+            "C. Patch management",
+            "D. Security of the physical infrastructure"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which option is a customer responsibility under the AWS shared responsibility model?",
+        options: [
+            "A. Maintenance of underlying hardware of Amazon EC2 instances",
+            "B. Application data security",
+            "C. Physical security of data centers",
+            "D. Maintenance of VPC components"
+        ],
+        answer: 1
+    },
+    {
+        question: "A systems administrator created a new IAM user for a developer and assigned the user an access key instead of a user name and password. What is the access key used for?",
+        options: [
+            "A. To access the AWS account as the AWS account root user",
+            "B. To access the AWS account through the AWS Management Console",
+            "C. To access the AWS account through a CLI",
+            "D. To access all of a company's AWS accounts"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which AWS service helps users audit API activity across their AWS account?",
+        options: [
+            "A. AWS CloudTrail",
+            "B. Amazon Inspector",
+            "C. AWS WAF",
+            "D. AWS Config"
+        ],
+        answer: 0
+    },
+    {
+        question: "Which task is a customer's responsibility, according to the AWS shared responsibility model?",
+        options: [
+            "A. Management of the guest operating systems",
+            "B. Maintenance of the configuration of infrastructure devices",
+            "C. Management of the host operating systems and virtualization",
+            "D. Maintenance of the software that powers Availability Zones"
+        ],
+        answer: 0
+    },
+    {
+        question: "A user wants to securely automate the management and rotation of credentials that are shared between applications, while spending the least amount of time on managing tasks. Which AWS service or feature can be used to accomplish this?",
+        options: [
+            "A. AWS CloudHSM",
+            "B. AWS Key Management Service (AWS KMS)",
+            "C. AWS Secrets Manager",
+            "D. Server-side encryption"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which security service automatically recognizes and classifies sensitive data or intellectual property on AWS?",
+        options: [
+            "A. Amazon GuardDuty",
+            "B. Amazon Macie",
+            "C. Amazon Inspector",
+            "D. AWS Shield"
+        ],
+        answer: 1
+    },
+    {
+        question: "Which actions are best practices for an AWS account root user? (Choose two.)",
+        options: [
+            "A. Share root user credentials with team members.",
+            "B. Create multiple root users for the account, separated by environment.",
+            "C. Enable multi-factor authentication (MFA) on the root user.",
+            "D. Create an IAM user with administrator privileges for daily administrative tasks, instead of using the root user.",
+            "E. Use programmatic access instead of the root user and password."
+        ],
+        answer: [2, 3]
+    },
+    {
+        question: "A company needs to transfer data between an Amazon S3 bucket and an on-premises application. Who is responsible for the security of this data, according to the AWS shared responsibility model?",
+        options: [
+            "A. The company",
+            "B. AWS",
+            "C. Firewall vendor",
+            "D. AWS Marketplace partner"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company wants to identify Amazon S3 buckets that are shared with another AWS account. Which AWS service or feature will meet these requirements?",
+        options: [
+            "A. AWS Lake Formation",
+            "B. IAM credential report",
+            "C. Amazon CloudWatch",
+            "D. IAM Access Analyzer"
+        ],
+        answer: 3
+    },
+    {
+        question: "Which action is a security best practice for access to sensitive data that is stored in an Amazon S3 bucket?",
+        options: [
+            "A. Enable S3 Cross-Region Replication (CRR) on the S3 bucket.",
+            "B. Use IAM roles for applications that require access to the S3 bucket.",
+            "C. Configure AWS WAF to prevent unauthorized access to the S3 bucket.",
+            "D. Configure Amazon GuardDuty to prevent unauthorized access to the S3 bucket."
+        ],
+        answer: 1
+    },
+    {
+        question: "A company needs a central user portal so that users can log in to third-party business applications that support Security Assertion Markup Language (SAML) 2.0. Which AWS service will meet this requirement?",
+        options: [
+            "A. AWS Identity and Access Management (IAM)",
+            "B. Amazon Cognito",
+            "C. AWS IAM Identity Center (AWS Single Sign-On)",
+            "D. AWS CLI"
+        ],
+        answer: 2
+    },
+    {
+        question: "What is the customer ALWAYS responsible for managing, according to the AWS shared responsibility model?",
+        options: [
+            "A. Software licenses",
+            "B. Networking",
+            "C. Customer data",
+            "D. Encryption keys"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which AWS service can be used to retrieve compliance reports on demand?",
+        options: [
+            "A. AWS Secrets Manager",
+            "B. AWS Artifact",
+            "C. AWS Security Hub",
+            "D. AWS Certificate Manager"
+        ],
+        answer: 1
+    },
+    {
+        question: "Which AWS service enables users to check for vulnerabilities on Amazon EC2 instances by using predefined assessment templates?",
+        options: [
+            "A. AWS WAF",
+            "B. AWS Trusted Advisor",
+            "C. Amazon Inspector",
+            "D. AWS Shield"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which action will help increase security in the AWS Cloud?",
+        options: [
+            "A. Enable programmatic access for all IAM users.",
+            "B. Use IAM users instead of IAM roles to delegate permissions.",
+            "C. Rotate access keys on a reoccurring basis.",
+            "D. Use inline policies instead of customer managed policies."
+        ],
+        answer: 2
+    },
+    {
+        question: "A company hosts an application on multiple Amazon EC2 instances. The application uses Amazon Simple Notification Service (Amazon SNS) to send messages. Which AWS service or feature will give the application permission to access required AWS services?",
+        options: [
+            "A. AWS Certificate Manager (ACM)",
+            "B. IAM roles",
+            "C. AWS Security Hub",
+            "D. Amazon GuardDuty"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company needs to use third-party software for its workload on AWS. Which AWS service or feature can the company use to purchase the software?",
+        options: [
+            "A. AWS Resource Access Manager",
+            "B. AWS Managed Services",
+            "C. AWS License Manager",
+            "D. AWS Marketplace"
+        ],
+        answer: 3
+    },
+    {
+        question: "A company that has multiple business units wants to centrally manage and govern its AWS Cloud environments. The company wants to automate the creation of AWS accounts, apply service control policies (SCPs), and simplify billing processes. Which AWS service or tool should the company use to meet these requirements?",
+        options: [
+            "A. AWS Firewall Manager",
+            "B. Amazon GuardDuty",
+            "C. Amazon Detective",
+            "D. AWS WAF"
+        ],
+        answer: 0
+    },
+    {
+        question: "Which task is a responsibility of AWS, according to the AWS shared responsibility model?",
+        options: [
+            "A. Configure identity and access management for applications.",
+            "B. Manage encryption options for data that is stored on AWS.",
+            "C. Configure security groups for Amazon EC2 instances.",
+            "D. Maintain the physical hardware of the infrastructure."
+        ],
+        answer: 3
+    },
+    {
+        question: "Which actions are the responsibility of AWS, according to the AWS shared responsibility model? (Choose two.)",
+        options: [
+            "A. Securing the virtualization layer",
+            "B. Patching the operating system on Amazon EC2 instances",
+            "C. Enforcing a strict password policy for IAM users",
+            "D. Patching the operating system on Amazon RDS instances",
+            "E. Configuring security groups and network ACLs"
+        ],
+        answer: [0, 3]
+    },
+    {
+        question: "Which AWS service or resource can be used to identify services that have been used by a user within a specified date range?",
+        options: [
+            "A. Amazon S3 access control lists (ACLs)",
+            "B. AWS Certificate Manager (ACM)",
+            "C. Network Access Analyzer",
+            "D. AWS Identity and Access Management Access Analyzer"
+        ],
+        answer: 3
+    },
+    {
+        question: "Who enables encryption of data at rest for Amazon Elastic Block Store (Amazon EBS)?",
+        options: [
+            "A. AWS Support",
+            "B. AWS customers",
+            "C. AWS Key Management Service (AWS KMS)",
+            "D. AWS Trusted Advisor"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company needs to engage third-party consultants to help maintain and support its AWS environment and the company's business needs. Which AWS service or resource will meet these requirements?",
+        options: [
+            "A. AWS Support",
+            "B. AWS Organizations",
+            "C. AWS Service Catalog",
+            "D. AWS Partner Network (APN)"
+        ],
+        answer: 3
+    },
+    {
+        question: "A company wants to create Amazon QuickSight dashboards every week by using its billing data. Which AWS feature or tool can the company use to meet these requirements?",
+        options: [
+            "A. AWS Budgets",
+            "B. AWS Cost Explorer",
+            "C. AWS Cost and Usage Report",
+            "D. AWS Cost Anomaly Detection"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which AWS security service protects applications from distributed denial of service attacks with always-on detection and automatic inline mitigations?",
+        options: [
+            "A. Amazon Inspector",
+            "B. AWS Web Application Firewall (AWS WAF)",
+            "C. Elastic Load Balancing (ELB)",
+            "D. AWS Shield"
+        ],
+        answer: 3
+    },
+    {
+        question: "A company has teams that have different job roles and responsibilities. The company's employees often change teams. The company needs to manage permissions for the employees so that the permissions are appropriate for the job responsibilities. Which IAM resource should the company use to meet this requirement with the LEAST operational overhead?",
+        options: [
+            "A. IAM user groups",
+            "B. IAM roles",
+            "C. IAM instance profiles",
+            "D. IAM policies for individual users"
+        ],
+        answer: 0
+    },
+    {
+        question: "Which AWS service can a company use to securely store and encrypt passwords for a database?",
+        options: [
+            "A. AWS Shield",
+            "B. AWS Secrets Manager",
+            "C. AWS Identity and Access Management (IAM)",
+            "D. Amazon Cognito"
+        ],
+        answer: 1
+    },
+    {
+        question: "What can a cloud practitioner use to retrieve AWS security and compliance documents and submit them as evidence to an auditor or regulator?",
+        options: [
+            "A. AWS Certificate Manager",
+            "B. AWS Systems Manager",
+            "C. AWS Artifact",
+            "D. Amazon Inspector"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company wants to integrate its online shopping website with social media login credentials. Which AWS service can the company use to make this integration?",
+        options: [
+            "A. AWS Directory Service",
+            "B. AWS Identity and Access Management (IAM)",
+            "C. Amazon Cognito",
+            "D. AWS IAM Identity Center (AWS Single Sign-On)"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which AWS service is used to track, record, and audit configuration changes made to AWS resources?",
+        options: [
+            "A. AWS Shield",
+            "B. AWS Config",
+            "C. AWS IAM",
+            "D. Amazon Inspector"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company website is experiencing DDoS attacks. Which AWS service can help protect the company website against these attacks?",
+        options: [
+            "A. AWS Resource Access Manager",
+            "B. AWS Amplify",
+            "C. AWS Shield",
+            "D. Amazon GuardDuty"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company wants a customized assessment of its current on-premises environment. The company wants to understand its projected running costs in the AWS Cloud. Which AWS service or tool will meet these requirements?",
+        options: [
+            "A. AWS Trusted Advisor",
+            "B. Amazon Inspector",
+            "C. AWS Control Tower",
+            "D. Migration Evaluator"
+        ],
+        answer: 3
+    },
+    {
+        question: "A company that has multiple business units wants to centrally manage and govern its AWS Cloud environments. The company wants to automate the creation of AWS accounts, apply service control policies (SCPs), and simplify billing processes. Which AWS service or tool should the company use to meet these requirements?",
+        options: [
+            "A. AWS Organizations",
+            "B. Cost Explorer",
+            "C. AWS Budgets",
+            "D. AWS Trusted Advisor"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company hosts a large amount of data in AWS. The company wants to identify if any of the data should be considered sensitive. Which AWS service will meet this requirement?",
+        options: [
+            "A. Amazon Inspector",
+            "B. Amazon Macie",
+            "C. AWS Identity and Access Management (IAM)",
+            "D. Amazon CloudWatch"
+        ],
+        answer: 1
+    },
+    {
+        question: "What can a user accomplish using AWS CloudTrail?",
+        options: [
+            "A. Generate an IAM user credentials report.",
+            "B. Record API calls made to AWS services.",
+            "C. Assess the compliance of AWS resource configurations with policies and guidelines.",
+            "D. Ensure that Amazon EC2 instances are patched with the latest security updates."
+        ],
+        answer: 1
+    },
+    {
+        question: "Which AWS service or feature will search for and identify AWS resources that are shared externally?",
+        options: [
+            "A. Amazon OpenSearch Service",
+            "B. AWS Control Tower",
+            "C. AWS IAM Access Analyzer",
+            "D. AWS Fargate"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company is migrating its workloads to the AWS Cloud. The company must retain full control of patch management for the guest operating systems that host its applications. Which AWS service should the company use to meet these requirements?",
+        options: [
+            "A. Amazon DynamoDB",
+            "B. Amazon EC2",
+            "C. AWS Lambda",
+            "D. Amazon RDS"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company is using Amazon DynamoDB for its application database. Which tasks are the responsibility of AWS, according to the AWS shared responsibility model? (Choose two.)",
+        options: [
+            "A. Classify data.",
+            "B. Configure access permissions.",
+            "C. Manage encryption options.",
+            "D. Provide public endpoints to store and retrieve data.",
+            "E. Manage the infrastructure layer and the operating system."
+        ],
+        answer: [3, 4]
+    },
+    {
+        question: "Which maintenance task is the customer's responsibility, according to the AWS shared responsibility model?",
+        options: [
+            "A. Physical connectivity among Availability Zones",
+            "B. Network switch maintenance",
+            "C. Hardware updates and firmware patches",
+            "D. Amazon EC2 updates and security patches"
+        ],
+        answer: 3
+    },
+    {
+        question: "A company wants to improve its security posture by reviewing user activity through API calls. Which AWS service will meet this requirement?",
+        options: [
+            "A. AWS WAF",
+            "B. Amazon Detective",
+            "C. Amazon CloudWatch",
+            "D. AWS CloudTrail"
+        ],
+        answer: 3
+    },
+    {
+        question: "Which option is a shared control between AWS and the customer, according to the AWS shared responsibility model?",
+        options: [
+            "A. Configuration management",
+            "B. Physical and environmental controls",
+            "C. Data integrity authentication",
+            "D. Identity and access management"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company acquired another corporation. The company now has two AWS accounts. Which AWS service or tool can the company use to consolidate the billing for these two accounts?",
+        options: [
+            "A. AWS Systems Manager",
+            "B. AWS Organizations",
+            "C. AWS License Manager",
+            "D. Cost Explorer"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company wants to receive alerts to monitor its overall operating costs for its AWS public cloud infrastructure. Which AWS offering will meet these requirements?",
+        options: [
+            "A. Amazon EventBridge",
+            "B. Compute Savings Plans",
+            "C. AWS Budgets",
+            "D. Migration Evaluator"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which of the following are benefits of AWS Trusted Advisor? (Choose two.)",
+        options: [
+            "A. Access to Amazon Simple Queue Service (Amazon SQS)",
+            "B. Cost optimization recommendations",
+            "C. Hourly refresh of the service limit checks",
+            "D. Security checks",
+            "E. AWS Identity and Access Management (IAM) approval management"
+        ],
+        answer: [1, 3]
+    },
+    {
+        question: "A developer wants AWS users to access AWS services by using temporary security credentials. Which AWS service or feature should the developer use to provide these credentials?",
+        options: [
+            "A. IAM policies",
+            "B. IAM user groups",
+            "C. AWS Security Token Service (AWS STS)",
+            "D. AWS IAM Identity Center (AWS Single Sign-On)"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company wants to verify if multi-factor authentication (MFA) is enabled for all users within its AWS accounts. Which AWS service or resource will meet this requirement?",
+        options: [
+            "A. AWS Cost and Usage Report",
+            "B. IAM credential reports",
+            "C. AWS Artifact",
+            "D. Amazon CloudFront reports"
+        ],
+        answer: 1
+    },
+    {
+        question: "A global company wants to use a managed security service for protection from SQL injection attacks. The service also must provide detailed logging information about access to the company's ecommerce applications. Which AWS service will meet these requirements?",
+        options: [
+            "A. AWS Network Firewall",
+            "B. Amazon RDS for SQL Server",
+            "C. Amazon GuardDuty",
+            "D. AWS WAF"
+        ],
+        answer: 3
+    },
+    {
+        question: "Which of the following is the customer's responsibility under the AWS shared responsibility model? (Choose two.)",
+        options: [
+            "A. Maintain the configuration of infrastructure devices.",
+            "B. Maintain patching and updates within the hardware infrastructure.",
+            "C. Maintain the configuration of guest operating systems and applications.",
+            "D. Manage decisions involving encryption options.",
+            "E. Maintain infrastructure hardware."
+        ],
+        answer: [2, 3]
+    },
+    {
+        question: "A company uses AWS security services and tools. The company needs a service to help manage the security alerts and must organize the alerts into a single dashboard. Which AWS service should the company use to meet these requirements?",
+        options: [
+            "A. Amazon GuardDuty",
+            "B. Amazon Inspector",
+            "C. Amazon Macie",
+            "D. AWS Security Hub"
+        ],
+        answer: 3
+    },
+    {
+        question: "A company uses Amazon S3 to store records that can contain personally identifiable information (PII). The company wants a solution that can monitor all S3 buckets for PII and immediately alert staff about vulnerabilities. Which AWS service will meet these requirements?",
+        options: [
+            "A. Amazon GuardDuty",
+            "B. Amazon Detective",
+            "C. Amazon Macie",
+            "D. AWS Shield"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which AWS service allows users to download security and compliance reports about the AWS infrastructure on demand?",
+        options: [
+            "A. Amazon GuardDuty",
+            "B. AWS Security Hub",
+            "C. AWS Artifact",
+            "D. AWS Shield"
+        ],
+        answer: 2
+    },
+    {
+        question: "An external auditor has requested that a company provide a list of all its IAM users, including the status of users' credentials and access keys. What is the SIMPLEST way to provide this information?",
+        options: [
+            "A. Create an IAM user account for the auditor, granting the auditor administrator permissions.",
+            "B. Take a screenshot of each user's page in the AWS Management Console, then provide the screenshots to the auditor.",
+            "C. Download the IAM credential report, then provide the report to the auditor.",
+            "D. Download the AWS Trusted Advisor report, then provide the report to the auditor."
+        ],
+        answer: 2
+    },
+    {
+        question: "According to the AWS shared responsibility model, the customer is responsible for applying the latest security updates and patches for which of the following?",
+        options: [
+            "A. Amazon DynamoDB",
+            "B. Amazon EC2 instances",
+            "C. Amazon RDS instances",
+            "D. Amazon S3"
+        ],
+        answer: 1
+    },
+    {
+        question: "A company has a managed IAM policy that does not grant the necessary permissions for users to accomplish required tasks. How can this be resolved?",
+        options: [
+            "A. Enable AWS Shield Advanced.",
+            "B. Create a custom IAM policy.",
+            "C. Use a third-party web application firewall (WAF) managed rule from the AWS Marketplace.",
+            "D. Use AWS Key Management Service (AWS KMS) to create a customer-managed key."
+        ],
+        answer: 1
+    },
+    {
+        question: "Who is responsible for managing IAM user access and secret keys according to the AWS shared responsibility model?",
+        options: [
+            "A. IAM access and secret keys are static, so there is no need to rotate them.",
+            "B. The customer is responsible for rotating keys.",
+            "C. AWS will rotate the keys whenever required.",
+            "D. The AWS Support team will rotate keys when requested by the customer."
+        ],
+        answer: 1
+    },
+    {
+        question: "A company needs to run a pre-installed third-party firewall on an Amazon EC2 instance. Which AWS service or feature can provide this solution?",
+        options: [
+            "A. Network ACLs",
+            "B. Security groups",
+            "C. AWS Marketplace",
+            "D. AWS Trusted Advisor"
+        ],
+        answer: 2
+    },
+    {
+        question: "Which of the following is entirely the responsibility of AWS, according to the AWS shared responsibility model?",
+        options: [
+            "A. Security awareness and training",
+            "B. Development of an IAM password policy",
+            "C. Patching of the guest operating system",
+            "D. Physical and environmental controls"
+        ],
+        answer: 3
+    },
+    {
+        question: "Which of the following is a characteristic of the AWS account root user?",
+        options: [
+            "A. The root user is the only user that can be configured with multi-factor authentication (MFA).",
+            "B. The root user is the only user that can access the AWS Management Console.",
+            "C. The root user is the first sign-in identity that is available when an AWS account is created.",
+            "D. The root user has a password that cannot be changed."
+        ],
+        answer: 2
+    },
+    {
+        question: "An Amazon EC2 instance previously used for development is inaccessible and no longer appears in the AWS Management Console. Which AWS service should be used to determine what action made this EC2 instance inaccessible?",
+        options: [
+            "A. Amazon CloudWatch Logs",
+            "B. AWS Security Hub",
+            "C. Amazon Inspector",
+            "D. AWS CloudTrail"
+        ],
+        answer: 3
+    },
+    {
+        question: "An ecommerce company wants to use Amazon EC2 Auto Scaling to add and remove EC2 instances based on CPU utilization. Which AWS service or feature can initiate an Amazon EC2 Auto Scaling action to achieve this goal?",
+        options: [
+            "A. Amazon Simple Queue Service (Amazon SQS)",
+            "B. Amazon Simple Notification Service (Amazon SNS)",
+            "C. AWS Systems Manager",
+            "D. Amazon CloudWatch alarm"
+        ],
+        answer: 3
+    },
+    {
+        question: "Which task is a responsibility of AWS, according to the AWS shared responsibility model?",
+        options: [
+            "A. Encryption of application data",
+            "B. Authentication of application users",
+            "C. Protection of physical network infrastructure",
+            "D. Configuration of firewalls"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company wants to generate a list of IAM users. The company also wants to view the status of various credentials that are associated with the users, such as password, access keys, and multi-factor authentication (MFA) devices. Which AWS service or feature will meet these requirements?",
+        options: [
+            "A. IAM credential report",
+            "B. AWS IAM Identity Center (AWS Single Sign-On)",
+            "C. AWS Identity and Access Management Access Analyzer",
+            "D. AWS Cost and Usage Report"
+        ],
+        answer: 0
+    },
+    {
+        question: "A company wants to allow users to authenticate and authorize multiple AWS accounts by using a single set of credentials. Which AWS service or resource will meet this requirement?",
+        options: [
+            "A. AWS Organizations",
+            "B. IAM user",
+            "C. AWS IAM Identity Center (AWS Single Sign-On)",
+            "D. AWS Control Tower"
+        ],
+        answer: 2
+    },
+    {
+        question: "A company is migrating its applications from on-premises to the AWS Cloud. The company wants to ensure that the applications are assigned only the minimum permissions that are needed to perform all operations. Which AWS service will meet these requirements?",
+        options: [
+            "A. AWS Identity and Access Management (IAM)",
+            "B. Amazon CloudWatch",
+            "C. Amazon Macie",
+            "D. Amazon GuardDuty"
+        ],
+        answer: 0
+    },
+    {
+        question: "Which AWS service makes it easier to monitor and troubleshoot application logs and cloud resources?",
+        options: [
+            "A. Amazon EC2",
+            "B. AWS Identity and Access Management (IAM)",
+            "C. Amazon CloudWatch",
+            "D. AWS CloudTrail"
+        ],
+        answer: 2
+    }
+];// ================= MODE FUNCTIONS =================
+
+// ================= MODE =================
+
+function startPractice(){
+    mode = "practice";
+    clearInterval(timerInterval);
+    document.getElementById("timer").innerHTML = "";
+    loadQuiz();
+}
+
+function startExam(){
+
+    const name = document.getElementById("studentName").value.trim();
+    const id = document.getElementById("studentId").value.trim();
+
+    if(name === "" || id === ""){
+        alert("Please enter Student Name and ID.");
+        return;
+    }
+
+    mode = "exam";
+    loadQuiz();
+    startTimer();
+}
+
+// ================= TIMER =================
+
+function startTimer(){
+
+    let timeLeft = totalTime;
+
+    timerInterval = setInterval(() => {
+
+        let minutes = Math.floor(timeLeft / 60);
+        let seconds = timeLeft % 60;
+
+        document.getElementById("timer").innerHTML =
+            "Time Left: " + minutes + "m " + seconds + "s";
+
+        timeLeft--;
+
+        if(timeLeft < 0){
+            clearInterval(timerInterval);
+            alert("Time is up! Auto submitting...");
+            calculateScore();
+        }
+
+    },1000);
+}
+
+// ================= LOAD QUIZ =================
+
+function loadQuiz(){
+
+    document.getElementById("quiz").innerHTML = "";
+    document.getElementById("result").innerHTML = "";
+
+    const quizDiv = document.getElementById("quiz");
+
+    questions.forEach((q,index)=>{
+
+        const isMultiple = Array.isArray(q.answer);
+
+        const questionDiv = document.createElement("div");
+        questionDiv.classList.add("question");
+
+        questionDiv.innerHTML = `
+            <p><strong>Q${index+1}:</strong> ${q.question}</p>
+            ${q.options.map((opt,i)=>`
+                <label>
+                    <input type="${isMultiple ? 'checkbox' : 'radio'}"
+                           name="q${index}"
+                           value="${i}">
+                    ${opt}
+                </label><br>
+            `).join("")}
+            ${mode === "practice" ? 
+                `<button class="view-btn" onclick="viewAnswer(${index})">View Answer</button>
+                 <p id="answer${index}"></p>` 
+                 : ""}
+        `;
+
+        quizDiv.appendChild(questionDiv);
+    });
+}
+
+// ================= VIEW ANSWER =================
+
+function viewAnswer(index){
+
+    const q = questions[index];
+
+    let correctText = "";
+
+    if(Array.isArray(q.answer)){
+        correctText = q.answer.map(i => q.options[i]).join("<br>");
+    } else {
+        correctText = q.options[q.answer];
+    }
+
+    document.getElementById("answer"+index).innerHTML =
+        "<span style='color:green;'>Correct Answer:<br>" +
+        correctText + "</span>";
+}
+
+// ================= CALCULATE SCORE =================
+
+function calculateScore(){
+
+    clearInterval(timerInterval);
+
+    let score = 0;
+    let attempted = 0;
+
+    questions.forEach((q,index)=>{
+
+        const selected = document.querySelectorAll(`input[name="q${index}"]:checked`);
+
+        if(selected.length > 0){
+            attempted++;
+
+            if(Array.isArray(q.answer)){
+
+                const selectedValues = Array.from(selected)
+                    .map(s => parseInt(s.value))
+                    .sort();
+
+                const correctValues = [...q.answer].sort();
+
+                if(JSON.stringify(selectedValues) === JSON.stringify(correctValues)){
+                    score++;
+                }
+
+            } else {
+
+                if(parseInt(selected[0].value) === q.answer){
+                    score++;
+                }
+            }
+        }
+    });
+
+    const total = questions.length;
+    const percentage = ((score/total)*100).toFixed(2);
+    const pass = percentage >= 70;
+
+    if(mode === "exam"){
+
+        const name = document.getElementById("studentName").value;
+        const id = document.getElementById("studentId").value;
+        const date = new Date().toLocaleString();
+
+        document.getElementById("quiz").innerHTML = "";
+        document.getElementById("timer").innerHTML = "";
+
+        document.getElementById("result").innerHTML = `
+        <div style="margin-top:30px;padding:25px;border:2px solid #333;border-radius:10px;background:#f9f9f9;">
+            <h2 style="text-align:center;">🎓 FINAL SCORE CARD</h2>
+            <hr><br>
+            <strong>Student Name:</strong> ${name}<br><br>
+            <strong>Student ID:</strong> ${id}<br><br>
+            <strong>Date:</strong> ${date}<br><br>
+            <strong>Score:</strong> ${score} / ${total}<br>
+            <strong>Percentage:</strong> ${percentage}%<br><br>
+            <div style="font-size:22px;font-weight:bold;color:${pass?'green':'red'};text-align:center;">
+                ${pass ? "🎉 PASS" : "❌ FAIL"}
+            </div>
+        </div>
+        `;
+        const studentName = document.getElementById("studentName").value;
+        const studentId = document.getElementById("studentId").value;
+
+        saveResult(studentName, studentId, score, questions.length);
+
+    } else {
+
+        document.getElementById("result").innerHTML =
+        `<strong>Practice Score:</strong> ${score}/${total} (${percentage}%)`;
+    }
+}
+
+</script>
+
+<!-- Supabase CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://gmxgusfbgeynfehkmdba.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdteGd1c2ZiZ2V5bmZlaGttZGJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwOTc0MzIsImV4cCI6MjA4NzY3MzQzMn0.cE2Xxe6Dagc8VZj7sKHV6WwadW5WffZKXTsORzJ_ztk";
+
+const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+async function saveResult(name, studentId, score, total) {
+    const percentage = (score / total) * 100;
+    const status = percentage >= 70 ? "PASS" : "FAIL";
+
+    const { data, error } = await supabase
+        .from("students")
+        .insert([
+            {
+                student_name: name,
+                student_id: studentId,
+                score: score,
+                total: total,
+                percentage: percentage,
+                status: status
+            }
+        ]);
+
+    if (error) {
+        alert("Error saving result!");
+        console.log(error);
+    } else {
+        showScoreCard(name, studentId, score, total, percentage, status);
+    }
+}
+
+function showScoreCard(name, studentId, score, total, percentage, status) {
+    document.getElementById("quizContainer").innerHTML = `
+        <div style="padding:20px; border:2px solid #333;">
+            <h2>📋 Score Card</h2>
+            <p><strong>Name:</strong> ${name}</p>
+            <p><strong>ID:</strong> ${studentId}</p>
+            <p><strong>Score:</strong> ${score} / ${total}</p>
+            <p><strong>Percentage:</strong> ${percentage.toFixed(2)}%</p>
+            <h3 style="color:${status === 'PASS' ? 'green' : 'red'};">
+                ${status}
+            </h3>
+        </div>
+    `;
+}
+</script>
+
+</body>
+</html>
